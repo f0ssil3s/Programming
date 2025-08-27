@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KidLearn Wall – Offline</title>
+<style>
+  :root{
+    --bg:#f1f4f8;--card:#ffffff;--ink:#0f172a;--muted:#6b7280;--accent:#2563eb;--accent-2:#22c55e;--warn:#f59e0b;--like:#ef4444;
+    --bar:#1877f2;--bar-ink:#fff;--shadow:0 8px 24px rgba(2,6,23,.08);--radius:16px
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif;background:var(--bg);color:var(--ink)}
+  a{color:var(--accent);text-decoration:none}
+  .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:.75rem;padding:.6rem .9rem;background:var(--bar);color:var(--bar-ink);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .brand{display:flex;align-items:center;gap:.6rem;font-weight:700}
+  .brand .logo{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--bar);font-weight:900}
+  .search{flex:1;display:flex;align-items:center;background:rgba(255,255,255,.2);border-radius:999px;padding:.35rem .6rem;gap:.4rem}
+  .search input{flex:1;border:0;background:transparent;color:#fff;outline:none}
+  .search input::placeholder{color:#e5e7eb}
+  .wrap{display:grid;grid-template-columns:280px minmax(0,1fr) 300px;gap:1rem;max-width:1300px;margin:1rem auto;padding:0 .75rem}
+  @media(max-width:1060px){.wrap{grid-template-columns:260px minmax(0,1fr)}}
+  @media(max-width:880px){.wrap{grid-template-columns:minmax(0,1fr)} .right,.left{display:none}}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .left,.right{display:flex;flex-direction:column;gap:.8rem}
+  .left .card,.right .card{padding:1rem}
+  .menu h4{margin:.2rem 0 .6rem 0;font-size:.95rem;color:var(--muted)}
+  .menu .item{display:flex;align-items:center;gap:.6rem;padding:.5rem;border-radius:12px;cursor:pointer}
+  .menu .item:hover{background:#eef2ff}
+  .chip{display:inline-flex;align-items:center;gap:.4rem;border:1px solid #e5e7eb;border-radius:999px;padding:.2rem .55rem;font-size:.85rem;color:var(--muted)}
+  .main{display:flex;flex-direction:column;gap:1rem}
+  .composer{padding:1rem}
+  .composer form{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+  .composer form .row{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+  .composer input[type="text"], .composer textarea, .composer select{width:100%;border:1px solid #e5e7eb;border-radius:12px;padding:.6rem .7rem;font:inherit}
+  .composer textarea{min-height:70px;resize:vertical}
+  .composer .actions{display:flex;gap:.5rem}
+  .btn{border:0;border-radius:12px;padding:.55rem .8rem;cursor:pointer;font-weight:600}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.secondary{background:#eef2ff;color:#1e3a8a}
+  .btn.warn{background:var(--warn);color:#111827}
+  .btn.ghost{background:transparent;border:1px solid #e5e7eb;color:#111827}
+  .feed{display:flex;flex-direction:column;gap:1rem}
+  /* comments */
+  .comments{padding:0 1rem 1rem 1rem;border-top:1px solid #f3f4f6}
+  .comment{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem 0}
+  .comment .c-avatar{width:34px;height:34px;border-radius:999px;background:#eef2ff;display:grid;place-items:center;font-weight:700;color:#1d4ed8;font-size:.9rem}
+  .comment .c-body{background:#f8fafc;border:1px solid #eef2ff;border-radius:10px;padding:.45rem .6rem;font-size:.9rem}
+  .comment-input{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}
+  .comment-input input{flex:1;border:1px solid #e5e7eb;border-radius:999px;padding:.45rem .6rem}
+  .comment-count{font-size:.85rem;color:var(--muted);padding-left:8px}
+
+  .post{padding:0}
+  .post .head{display:flex;gap:.7rem;align-items:center;padding:1rem}
+  .avatar{width:42px;height:42px;border-radius:999px;background:#dbeafe;display:grid;place-items:center;font-weight:800;color:#1d4ed8}
+  .meta{display:flex;flex-direction:column}
+  .meta .title{font-weight:700}
+  .meta .sub{font-size:.85rem;color:var(--muted)}
+  .post .body{padding:0 1rem 1rem 1rem}
+  .post .tags{display:flex;gap:.4rem;flex-wrap:wrap;padding:0 1rem 1rem 1rem}
+  .post .actions{display:flex;gap:.4rem;padding:.6rem 1rem;border-top:1px solid #f1f5f9}
+  .act{flex:1;display:flex;align-items:center;gap:.45rem;justify-content:center;border-radius:12px;padding:.5rem;cursor:pointer}
+  .act:hover{background:#f8fafc}
+  .act.like span{color:var(--like)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.5rem}
+  .flash{display:grid;place-items:center;border:1px solid #e5e7eb;border-radius:12px;padding:.9rem;font-weight:800;font-size:1.1rem}
+  .flip{perspective:800px;cursor:pointer}
+  .flip .inner{position:relative;transform-style:preserve-3d;transition:transform .4s}
+  .flip.flipped .inner{transform:rotateY(180deg)}
+  .flip .face{position:relative;display:grid;place-items:center;border:1px solid #e5e7eb;border-radius:12px;height:90px;backface-visibility:hidden}
+  .flip .back{position:absolute;inset:0;transform:rotateY(180deg)}
+  .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.75rem}
+  .shape{border:1px solid #e5e7eb;border-radius:12px;padding:.5rem;display:grid;gap:.4rem;place-items:center}
+  .colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.5rem}
+  .swatch{height:50px;border-radius:10px;border:1px solid #e5e7eb}
+  .right .tip{font-size:.9rem;color:var(--muted)}
+  .sticky{position:sticky;top:.75rem}
+  .footer{padding:1rem;text-align:center;color:var(--muted);font-size:.9rem}
+  .hidden{display:none !important}
+  .bookmarked{outline:2px solid #f59e0b}
+  @media print{
+    .topbar,.left,.right,.composer,.actions .act{display:none !important}
+    .wrap{grid-template-columns:1fr}
+    body{background:#fff}
+    .card{box-shadow:none;border:1px solid #e5e7eb}
+  }
+</style>
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="brand"><div class="logo" aria-hidden="true">KL</div> KidLearn Wall</div>
+    <div class="search" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="6" stroke="#fff" stroke-width="2" fill="none"/></svg>
+      <input id="q" type="search" placeholder="Search posts, tags" autocomplete="off" />
+    </div>
+    <button class="btn secondary" id="printBtn" title="Print / Save as PDF">Print</button>
+  </header>
+
+  <main class="wrap" role="main">
+    <aside class="left" aria-label="Sidebar">
+      <section class="card menu sticky">
+        <h4>Filters</h4>
+        <div class="item"><input type="checkbox" id="f-abc" checked onclick="applyFilters()"/> <label for="f-abc">Alphabet</label></div>
+        <div class="item"><input type="checkbox" id="f-num" checked onclick="applyFilters()"/> <label for="f-num">Numbers</label></div>
+        <div class="item"><input type="checkbox" id="f-shape" checked onclick="applyFilters()"/> <label for="f-shape">Shapes</label></div>
+        <div class="item"><input type="checkbox" id="f-color" checked onclick="applyFilters()"/> <label for="f-color">Colors</label></div>
+        <div class="item"><input type="checkbox" id="f-text" checked onclick="applyFilters()"/> <label for="f-text">Notes</label></div>
+      </section>
+      <section class="card sticky">
+        <h4>Data</h4>
+        <div class="actions">
+          <button class="btn ghost" id="exportBtn">Export JSON</button>
+          <label class="btn ghost" for="importFile">Import JSON</label>
+          <input id="importFile" type="file" accept="application/json" class="hidden" />
+        </div>
+      </section>
+    </aside>
+
+    <section class="main">
+      <section class="card composer" aria-label="Create a post">
+        <form id="composerForm">
+          <input type="text" id="title" placeholder="Title" required />
+          <select id="type" aria-label="Post type">
+            <option value="text">Notes</option>
+            <option value="alphabet">Alphabet Grid</option>
+            <option value="numbers">Number Line</option>
+            <option value="shapes">Shape Board</option>
+            <option value="colors">Color Chart</option>
+            <option value="image">Image URL</option>
+          </select>
+          <div class="row">
+            <input type="text" id="tags" placeholder="Tags, comma separated" />
+            <input type="text" id="extra" placeholder="Extra, e.g., 1-50 or A-Z" />
+          </div>
+          <textarea id="content" placeholder="Write notes or leave blank for auto content"></textarea>
+          <div class="row">
+            <div class="actions">
+              <button type="submit" class="btn primary">Post</button>
+              <button type="button" id="clearBtn" class="btn ghost">Clear</button>
+            </div>
+            <div class="actions" style="justify-content:flex-end">
+              <button type="button" id="seedBtn" class="btn secondary" title="Load sample learning posts">Load Samples</button>
+              <button type="button" id="wipeBtn" class="btn warn" title="Remove all posts">Wipe</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="feed" id="feed" aria-live="polite"></section>
+      <div class="footer">KidLearn Wall, offline single file. No internet needed.</div>
+    </section>
+
+    <aside class="right">
+      <section class="card sticky">
+        <h4>Quick Tips</h4>
+        <p class="tip">Tap alphabet cards to flip.</p>
+        <p class="tip">Use Export to back up posts. Use Import to restore.</p>
+        <p class="tip">Use Print to save PDF handouts.</p>
+      </section>
+    </aside>
+  </main>
+
+<script>
+(function(){
+  const feedEl = document.getElementById('feed');
+  const q = document.getElementById('q');
+  const printBtn = document.getElementById('printBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importFile = document.getElementById('importFile');
+  const f = s=>document.getElementById(s);
+
+  const storeKey = 'kidlearn.posts.v1';
+  const likeKey = 'kidlearn.likes.v1';
+  const bookmarkKey = 'kidlearn.bookmarks.v1';
+  const themeKey = 'kidlearn.theme.v1';
+
+  const state = {
+    posts: loadJSON(storeKey, []),
+    likes: loadJSON(likeKey, {}),
+    bookmarks: loadJSON(bookmarkKey, {}),
+    filter: { abc:true, num:true, shape:true, color:true, text:true },
+    search: '',
+    theme: loadJSON(themeKey,'light'),
+    page: 0,
+    pageSize: 5
+  };
+
+  // UI Hooks
+  f('composerForm').addEventListener('submit', onPost);
+  f('clearBtn').addEventListener('click', ()=>{ f('title').value=''; f('content').value=''; f('tags').value=''; f('extra').value=''; });
+  f('wipeBtn').addEventListener('click', wipe);
+  f('seedBtn').addEventListener('click', seedSamples);
+  q.addEventListener('input', ()=>{ state.search=q.value.trim().toLowerCase(); resetAndRender(); });
+  printBtn.addEventListener('click', ()=> window.print());
+  exportBtn.addEventListener('click', ()=> downloadJSON('kidlearn-posts.json', state.posts));
+  importFile.addEventListener('change', onImport);
+
+  // theme control
+  const themeSel = document.createElement('select');
+  themeSel.setAttribute('aria-label','Theme');
+  themeSel.innerHTML = '<option value=\"light\">Light</option><option value=\"dark\">Dark</option><option value=\"colorful\">Colorful</option>';
+  themeSel.value = state.theme;
+  themeSel.addEventListener('change', ()=>{ state.theme = themeSel.value; saveJSON(themeKey,state.theme); applyTheme(); });
+  document.querySelector('.topbar').appendChild(themeSel);
+  applyTheme();
+
+  // infinite scroll
+  window.addEventListener('scroll', onScroll);
+
+  window.applyFilters = function(){
+    state.filter.abc = f('f-abc').checked;
+    state.filter.num = f('f-num').checked;
+    state.filter.shape = f('f-shape').checked;
+    state.filter.color = f('f-color').checked;
+    state.filter.text = f('f-text').checked;
+    resetAndRender();
+  }
+
+  function onImport(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        if(Array.isArray(data)){
+          state.posts = data;
+          persist();
+          resetAndRender();
+        } else alert('Invalid JSON');
+      }catch(err){ alert('Invalid JSON'); }
+    };
+    reader.readAsText(file);
+    e.target.value='';
+  }
+
+  function wipe(){
+    if(confirm('Remove all posts?')){
+      state.posts = [];
+      state.likes = {};
+      state.bookmarks = {};
+      persist();
+      resetAndRender();
+    }
+  }
+
+  function onPost(e){
+    e.preventDefault();
+    const type = f('type').value;
+    const post = {
+      id: cryptoRandom(),
+      title: f('title').value.trim() || defaultTitle(type),
+      type,
+      content: f('content').value.trim(),
+      tags: f('tags').value.trim(),
+      extra: f('extra').value.trim(),
+      ts: Date.now(),
+      comments: []
+    };
+    state.posts.unshift(post);
+    persist();
+    e.target.reset();
+    resetAndRender();
+  }
+
+  function defaultTitle(type){
+    if(type==='alphabet') return 'Alphabet A–Z';
+    if(type==='numbers') return 'Numbers 1–50';
+    if(type==='shapes') return 'Basic Shapes';
+    if(type==='colors') return 'Color Chart';
+    if(type==='image') return 'Image';
+    return 'Notes';
+  }
+
+  function resetAndRender(){
+    state.page = 0;
+    feedEl.innerHTML = '';
+    render();
+  }
+
+  function render(){
+    const q = state.search;
+    const visible = state.posts.filter(p=>{
+      const t=(p.tags+' '+p.title+' '+p.type).toLowerCase();
+      if(q && !t.includes(q)) return false;
+      if(p.type==='alphabet') return state.filter.abc;
+      if(p.type==='numbers') return state.filter.num;
+      if(p.type==='shapes') return state.filter.shape;
+      if(p.type==='colors') return state.filter.color;
+      return state.filter.text; // text or image
+    });
+    visible.sort((a,b)=>b.ts-a.ts);
+    const start = state.page * state.pageSize;
+    const end = start + state.pageSize;
+    const chunk = visible.slice(start,end);
+    chunk.forEach(p => feedEl.appendChild(postEl(p)));
+    if(chunk.length>0) state.page++;
+  }
+
+  function onScroll(){
+    const nearBottom = (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 300);
+    if(nearBottom) render();
+  }
+
+  function postEl(p){
+    const card = h('article',{class:'card post', "data-id":p.id});
+
+    // head
+    const head = h('div',{class:'head'});
+    head.append(
+      h('div',{class:'avatar',title:'KidLearn'}, 'K'),
+      h('div',{class:'meta'},
+        h('div',{class:'title'}, p.title),
+        h('div',{class:'sub'}, fmtTime(p.ts))
+      )
+    );
+
+    // tags row
+    const tagsRow = h('div',{class:'tags'});
+    const tags = (p.tags||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const typeMap={alphabet:'Alphabet',numbers:'Numbers',shapes:'Shapes',colors:'Colors',image:'Image',text:'Notes'};
+    tagsRow.appendChild(h('span',{class:'chip'}, typeMap[p.type]||'Post'));
+    tags.forEach(t=> tagsRow.appendChild(h('span',{class:'chip'}, t)) );
+
+    // body
+    const body = h('div',{class:'body'});
+    body.appendChild(contentEl(p));
+
+    // actions
+    const actions = h('div',{class:'actions'});
+    // Facebook-like reactions
+    const REACTIONS = [
+      {emoji:'👍', key:'like'},
+      {emoji:'❤️', key:'love'},
+      {emoji:'😆', key:'haha'},
+      {emoji:'😮', key:'wow'},
+      {emoji:'😢', key:'sad'},
+      {emoji:'😡', key:'angry'}
+    ];
+    if(!state.reactions) state.reactions = loadJSON('kidlearn.reactions.v1', {});
+    function getReactions(pid){
+      return state.reactions[pid]||{};
+    }
+    function saveReactions(){
+      saveJSON('kidlearn.reactions.v1', state.reactions);
+    }
+    // Main like button
+    const likeBtn = h('div', {class:'act like', role:'button', tabindex:0, style:'position:relative;user-select:none;'}, '👍', h('span',null, reactionCount(p.id,'like')));
+    let pressTimer, panel;
+    likeBtn.addEventListener('mousedown', showPanelStart);
+    likeBtn.addEventListener('touchstart', showPanelStart);
+    likeBtn.addEventListener('mouseup', showPanelEnd);
+    likeBtn.addEventListener('mouseleave', showPanelEnd);
+    likeBtn.addEventListener('touchend', showPanelEnd);
+    likeBtn.addEventListener('click', function(e){
+      if(panel && panel.parentNode) return; // ignore if panel is open
+      addReaction(p.id, 'like');
+      updateReactionCounts();
+    });
+
+    function showPanelStart(e){
+      pressTimer = setTimeout(()=>{
+        panel = h('div', {style:'position:absolute;bottom:36px;left:0;z-index:10;background:#fff;border-radius:16px;box-shadow:0 2px 8px #0002;padding:6px 10px;display:flex;gap:8px;'},
+          ...REACTIONS.map(r=>{
+            const btn = h('button', {style:'font-size:1.5rem;background:none;border:none;cursor:pointer;'}, r.emoji);
+            btn.addEventListener('click', (ev)=>{
+              ev.stopPropagation();
+              addReaction(p.id, r.key);
+              updateReactionCounts();
+              if(panel && panel.parentNode) panel.parentNode.removeChild(panel);
+            });
+            return btn;
+          })
+        );
+        likeBtn.appendChild(panel);
+      }, 400);
+    }
+    function showPanelEnd(e){
+      clearTimeout(pressTimer);
+    }
+    function addReaction(pid, type){
+      if(!state.reactions[pid]) state.reactions[pid]={};
+      state.reactions[pid][type]=(state.reactions[pid][type]||0)+1;
+      saveReactions();
+    }
+    function reactionCount(pid, type){
+      return (getReactions(pid)[type]||0);
+    }
+    function updateReactionCounts(){
+      // update main likeBtn
+      likeBtn.querySelector('span').textContent = reactionCount(p.id,'like');
+      // update summary row
+      if(summaryRow) renderSummary();
+    }
+
+    // Reaction summary row
+    const summaryRow = h('div', {style:'margin-top:2px;display:flex;gap:8px;align-items:center;font-size:1.1rem;'});
+    function renderSummary(){
+      summaryRow.innerHTML = '';
+      const reactions = getReactions(p.id);
+      REACTIONS.forEach(r=>{
+        if(reactions[r.key]){
+          summaryRow.appendChild(h('span',null, r.emoji+' '+reactions[r.key]));
+        }
+      });
+    }
+    renderSummary();
+
+    // Bookmark and delete
+    const bookmark = h('div',{class:'act', role:'button', tabindex:0}, svgBookmark(), h('span',null, 'Save'));
+    if(state.bookmarks[p.id]) card.classList.add('bookmarked');
+    bookmark.addEventListener('click', ()=>{ state.bookmarks[p.id]=!state.bookmarks[p.id]; persistBookmarks(); card.classList.toggle('bookmarked'); });
+
+    const del = h('div',{class:'act', role:'button', tabindex:0}, svgTrash(), h('span',null, 'Delete'));
+    del.addEventListener('click', ()=>{ if(confirm('Delete this post?')){ state.posts = state.posts.filter(x=>x.id!==p.id); persist(); resetAndRender(); }});
+
+    actions.append(likeBtn, bookmark, del);
+
+    // comments section
+    const commentsWrap = h('div',{class:'comments'});
+    const header = h('div',{style:'display:flex;align-items:center;justify-content:space-between'});
+    const left = h('div',null, h('div',{style:'display:flex;align-items:center'}, h('div',{class:'chip'}, 'Comments'), h('div',{class:'comment-count'}, (p.comments||[]).length+' comments')));
+    const toggleBtn = h('div',{class:'act', style:'flex:0 0 auto;cursor:pointer'}, svgComment(), h('span',null,'Comments'));
+    toggleBtn.addEventListener('click', ()=>{
+      const list = commentsWrap.querySelector('.c-list');
+      if(list) list.classList.toggle('hidden');
+    });
+    header.append(left, toggleBtn);
+    commentsWrap.appendChild(header);
+
+    const list = h('div',{class:'c-list'});
+    (p.comments||[]).forEach(c=>{
+      list.appendChild(renderComment(c));
+    });
+    commentsWrap.appendChild(list);
+
+    const inputRow = h('div',{class:'comment-input'});
+    const input = h('input',{type:'text',placeholder:'Write a comment...'});
+    const btn = h('button',{class:'btn primary'}, 'Add');
+    btn.addEventListener('click', ()=>{
+      const val = input.value.trim();
+      if(!val) return;
+      addComment(p.id, val);
+      input.value='';
+      resetAndRender();
+    });
+    inputRow.append(input, btn);
+    commentsWrap.appendChild(inputRow);
+
+    card.append(head, tagsRow, body, actions, summaryRow, commentsWrap);
+    return card;
+  }
+
+  function contentEl(p){
+    if(p.type==='alphabet') return alphabetGrid(p);
+    if(p.type==='numbers') return numberLine(p);
+    if(p.type==='shapes') return shapesBoard(p);
+    if(p.type==='colors') return colorChart(p);
+    if(p.type==='image') return imageBlock(p);
+    return textBlock(p);
+  }
+
+  // Content Blocks
+  function textBlock(p){
+    const box = h('div');
+    const text = p.content || 'Write your lesson notes here.';
+    box.appendChild(h('p',null, text));
+    return box;
+  }
+
+  function imageBlock(p){
+    const url = p.content.trim();
+    const box = h('div');
+    if(url){
+      const img = new Image();
+      img.src = url;
+      img.alt = p.title||'Image';
+      img.style.maxWidth='100%';
+      img.style.borderRadius='12px';
+      img.style.border='1px solid #e5e7eb';
+      box.appendChild(img);
+    } else {
+      box.appendChild(h('p',null,'Paste an image URL in content.'));
+    }
+    return box;
+  }
+
+  function alphabetGrid(p){
+    const range = p.extra && /[A-Za-z]-[A-Za-z]/.test(p.extra) ? p.extra.toUpperCase().split('-') : ['A','Z'];
+    const [start,end] = range;
+    const chars = [];
+    for(let c=start.charCodeAt(0); c<=end.charCodeAt(0); c++) chars.push(String.fromCharCode(c));
+    const wrap = h('div',{class:'grid'});
+    chars.forEach(ch=>{
+      const flip = h('div',{class:'flip',title:'Tap to flip'});
+      const inner = h('div',{class:'inner'});
+      const front = h('div',{class:'face'}, h('div',null,ch));
+      const back = h('div',{class:'face back'}, h('div',null, sampleWord(ch)));
+      inner.append(front,back); flip.appendChild(inner);
+      // audio
+      const audioBtn = h('button',{class:'btn ghost', title:'Play sound', style:'position:absolute;right:8px;top:8px;padding:.25rem .4rem;border-radius:8px;font-size:.9rem'}, '🔊');
+      audioBtn.addEventListener('click', (ev)=>{ ev.stopPropagation(); speak(ch+' for '+sampleWord(ch)); });
+      flip.style.position='relative';
+      flip.appendChild(audioBtn);
+      flip.addEventListener('click', ()=> flip.classList.toggle('flipped'));
+      wrap.appendChild(flip);
+    });
+    return wrap;
+  }
+
+  function numberLine(p){
+    let max = 50, min = 1;
+    if(p.extra){
+      const m = p.extra.match(/(\d+)\s*-\s*(\d+)/);
+      if(m){ min=parseInt(m[1]); max=parseInt(m[2]); }
+    }
+    const wrap = h('div',{class:'grid'});
+    for(let i=min;i<=max;i++){
+      const cell = h('div',{class:'flash'}, i);
+      const audioBtn = h('button',{class:'btn ghost', title:'Play sound', style:'margin-top:.4rem;padding:.2rem .4rem;border-radius:8px;font-size:.9rem'}, '🔊');
+      audioBtn.addEventListener('click', ()=> speak(String(i)));
+      cell.appendChild(audioBtn);
+      wrap.appendChild(cell);
+    }
+    return wrap;
+  }
+
+  function shapesBoard(p){
+    const list = ['Circle','Square','Triangle','Rectangle','Star','Oval'];
+    const wrap = h('div',{class:'shapes'});
+    list.forEach(name=>{
+      const card = h('div',{class:'shape'});
+      const svg = drawShape(name);
+      const audioBtn = h('button',{class:'btn ghost', title:'Play sound', style:'padding:.25rem .45rem;border-radius:8px;font-size:.9rem'}, '🔊');
+      audioBtn.addEventListener('click', ()=> speak(name));
+      card.append(svg, h('div',null,name), audioBtn);
+      wrap.appendChild(card);
+    });
+    return wrap;
+  }
+
+  function colorChart(p){
+    const colors = [
+      ['Red','#ef4444'],['Orange','#f59e0b'],['Yellow','#eab308'],['Green','#22c55e'],['Blue','#3b82f6'],['Indigo','#6366f1'],['Violet','#8b5cf6'],
+      ['Pink','#ec4899'],['Brown','#92400e'],['Black','#111827'],['Gray','#6b7280'],['White','#f8fafc']
+    ];
+    const wrap = h('div',{class:'colors'});
+    colors.forEach(([name,hex])=>{
+      const box = h('div');
+      const sw = h('div',{class:'swatch'});
+      sw.style.background = hex;
+      sw.style.borderColor = '#e5e7eb';
+      const audioBtn = h('button',{class:'btn ghost',title:'Play sound',style:'margin-top:.35rem;padding:.25rem .45rem;border-radius:8px;font-size:.9rem'}, '🔊');
+      audioBtn.addEventListener('click', ()=> speak(name));
+      box.appendChild(sw);
+      box.appendChild(h('div',{style:'text-align:center;font-size:.9rem;margin-top:.25rem'}, name));
+      box.appendChild(audioBtn);
+      wrap.appendChild(box);
+    });
+    return wrap;
+  }
+
+  function drawShape(name){
+    const svg = el('svg',{width:100,height:80,viewBox:'0 0 100 80'});
+    svg.style.display='block';
+    svg.style.margin='6px auto';
+    svg.appendChild(el('rect',{x:1,y:1,width:98,height:78,rx:12,ry:12,fill:'#fff',stroke:'#e5e7eb'}));
+    const g = el('g',{transform:'translate(50,40)'});
+    const stroke = '#1e293b';
+    const fill = '#dbeafe';
+    if(name==='Circle') g.appendChild(el('circle',{cx:0,cy:0,r:20,fill,stroke}));
+    if(name==='Square') g.appendChild(el('rect',{x:-20,y:-20,width:40,height:40,fill,stroke}));
+    if(name==='Triangle') g.appendChild(el('polygon',{points:'0,-24 22,18 -22,18',fill,stroke}));
+    if(name==='Rectangle') g.appendChild(el('rect',{x:-28,y:-18,width:56,height:36,fill,stroke}));
+    if(name==='Star') g.appendChild(el('polygon',{points:starPoints(5,0,0,22,9),fill,stroke}));
+    if(name==='Oval') g.appendChild(el('ellipse',{cx:0,cy:0,rx:26,ry:16,fill,stroke}));
+    svg.appendChild(g);
+    return svg;
+  }
+
+  function starPoints(arms,cx,cy,r1,r2){
+    let a= Math.PI/arms; let pts=[];
+    for(let i=0;i<2*arms;i++){
+      const r = i%2 ? r2 : r1;
+      const ang = i*a;
+      pts.push((cx+Math.cos(ang)*r).toFixed(1)+','+(cy+Math.sin(ang)*r).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+
+  // Comments and speech helpers
+  function renderComment(c){
+    const node = h('div',{class:'comment'});
+    node.append(h('div',{class:'c-avatar'}, c.by || 'U'), h('div',{class:'c-body'}, c.text));
+    return node;
+  }
+
+  function addComment(postId, text){
+    const p = state.posts.find(x=>x.id===postId);
+    if(!p) return;
+    p.comments = p.comments || [];
+    p.comments.push({id:cryptoRandom(),by:'You',text,ts:Date.now()});
+    persist();
+  }
+
+  function speak(text){
+    try{
+      const ut = new SpeechSynthesisUtterance(text);
+      ut.lang = 'en-US';
+      window.speechSynthesis.speak(ut);
+    }catch(e){ console.log('Speech not supported',e); }
+  }
+
+  // Helpers
+  function h(tag,attrs,...children){
+    const e = document.createElement(tag);
+    if(attrs){
+      for(const k in attrs){
+        if(k==='class') e.className=attrs[k];
+        else if(k==='style') e.setAttribute('style', attrs[k]);
+        else e.setAttribute(k, attrs[k]);
+      }
+    }
+    for(const c of children){
+      if(c==null) continue;
+      if(typeof c==='string' || typeof c==='number') e.appendChild(document.createTextNode(c));
+      else e.appendChild(c);
+    }
+    return e;
+  }
+  function el(tag,attrs){ const e=document.createElementNS('http://www.w3.org/2000/svg',tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e; }
+
+  function fmtTime(ts){
+    const d=new Date(ts);
+    return d.toLocaleString();
+  }
+  function cryptoRandom(){
+    try{ return crypto.randomUUID(); }catch{ return 'p'+Math.random().toString(36).slice(2); }
+  }
+  function sampleWord(ch){
+    const map={A:'Apple',B:'Ball',C:'Cat',D:'Dog',E:'Elephant',F:'Fish',G:'Goat',H:'Hat',I:'Ice',J:'Jar',K:'Kite',L:'Lion',M:'Mango',N:'Nest',O:'Orange',P:'Pen',Q:'Queen',R:'Rat',S:'Sun',T:'Tree',U:'Umbrella',V:'Van',W:'Watch',X:'Xylophone',Y:'Yarn',Z:'Zebra'};
+    return map[ch]||ch;
+  }
+  function likeCount(id){ return state.likes[id]||0; }
+  function persist(){ saveJSON(storeKey,state.posts); }
+  function persistLikes(){ saveJSON(likeKey,state.likes); }
+  function persistBookmarks(){ saveJSON(bookmarkKey,state.bookmarks); }
+  function saveJSON(key,val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+  function loadJSON(key, fallback){ try{ const s=localStorage.getItem(key); return s?JSON.parse(s):fallback; }catch(e){ return fallback; } }
+  function downloadJSON(filename, data){
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+  }
+
+  // Samples
+  function seedSamples(){
+    const now=Date.now();
+    const samples=[
+      {id:cryptoRandom(),title:'Alphabet A–Z',type:'alphabet',content:'',tags:'Alphabet,ABC',extra:'A-Z',ts:now-1000*60*5},
+      {id:cryptoRandom(),title:'Numbers 1–50',type:'numbers',content:'',tags:'Numbers,Counting',extra:'1-50',ts:now-1000*60*4},
+      {id:cryptoRandom(),title:'Basic Shapes',type:'shapes',content:'',tags:'Shapes',extra:'',ts:now-1000*60*3},
+      {id:cryptoRandom(),title:'Color Chart',type:'colors',content:'',tags:'Colors',extra:'',ts:now-1000*60*2},
+      {id:cryptoRandom(),title:'Vowels List',type:'text',content:'A, E, I, O, U',tags:'Alphabet,Vowels',extra:'',ts:now-1000*60}
+    ];
+    state.posts.unshift(...samples);
+    persist();
+    resetAndRender();
+  }
+
+  // Icons
+  function svgHeart(){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('width','20'); s.setAttribute('height','20'); s.innerHTML='<path d=\"M12 21s-6.716-4.39-9.192-7.07C-0.214 10.95 1.133 6.5 4.8 6.5c2.018 0 3.2 1.2 3.2 1.2s1.182-1.2 3.2-1.2c3.667 0 5.014 4.45 1.992 7.43C18.716 16.61 12 21 12 21z\" fill=\"currentColor\"/>'; return s; }
+  function svgBookmark(){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('width','20'); s.setAttribute('height','20'); s.innerHTML='<path d=\"M6 2h12a1 1 0 0 1 1 1v19l-7-4-7 4V3a1 1 0 0 1 1-1z\" fill=\"currentColor\"/>'; return s; }
+  function svgTrash(){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('width','20'); s.setAttribute('height','20'); s.innerHTML='<path d=\"M3 6h18M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2m-8 0h8m-9 3 1 11a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-11\" stroke=\"currentColor\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>'; return s; }
+  function svgComment(){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('width','20'); s.setAttribute('height','20'); s.innerHTML='<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\" fill=\"currentColor\"/>'; return s; }
+
+  // Start
+  if(state.posts.length===0) seedSamples();
+  resetAndRender();
+})();
+</script>
+</body>
+</html>
